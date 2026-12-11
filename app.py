@@ -10,6 +10,8 @@ def inr(x):
     return f"₹{x:,.0f}"
 
 st.set_page_config(page_title="Retail Intelligence", layout="wide")
+import theme
+theme.apply()
 st.title("Online Retail Intelligence")
 
 
@@ -44,7 +46,7 @@ date_range = st.sidebar.date_input(
 
 countries = sorted(sales_all["Country"].unique())
 chosen = st.sidebar.multiselect(
-    "Country (khali = sab)", countries, placeholder="All countries"
+    "Country", countries, placeholder="All countries"
 )
 
 if len(date_range) == 2:
@@ -144,7 +146,7 @@ heat = heat.pivot(index="Day", columns="Hour", values="Orders")
 order = ["Monday", "Tuesday", "Wednesday", "Thursday",
          "Friday", "Saturday", "Sunday"]
 heat = heat.reindex([d for d in order if d in heat.index])
-fig_h = px.imshow(heat, aspect="auto", color_continuous_scale="Blues",
+fig_h = px.imshow(heat, aspect="auto", color_continuous_scale="Greens",
                   labels=dict(x="Hour of day", y="Day", color="Orders"))
 st.plotly_chart(fig_h, use_container_width=True)
 st.caption("Insight: Orders Tuesday se Thursday ko dopahar 12 se 1 baje ke aas-paas sabse zyada aate hain. Saturday ko dukaan lagbhag band rehti hai, aur Sunday ko sirf din ke kuch ghanton me orders aate hain.")

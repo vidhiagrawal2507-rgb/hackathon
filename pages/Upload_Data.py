@@ -6,6 +6,8 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
 
 st.set_page_config(page_title="Upload Data", layout="wide")
+import theme
+theme.apply()
 st.title("Upload New Data")
 st.write("Nayi sales file upload karo. Cleaning, RFM aur segments "
          "apne aap ban jayenge.")
