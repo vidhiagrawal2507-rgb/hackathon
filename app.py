@@ -74,24 +74,45 @@ st.subheader("Monthly Revenue")
 monthly = sales.set_index("InvoiceDate")["Revenue"].resample("MS").sum()
 monthly = monthly.reset_index()
 fig1 = px.line(monthly, x="InvoiceDate", y="Revenue", markers=True)
+festivals = [
+    ("Holi", "2010-03-01"),
+    ("Diwali", "2010-11-05"),
+    ("Holi", "2011-03-20"),
+    ("Diwali", "2011-10-26"),
+]
+for fname, fday in festivals:
+    d = pd.Timestamp(fday)
+    if pd.Timestamp(start) <= d <= pd.Timestamp(end):
+        fig1.add_shape(type="line", x0=d, x1=d, y0=0, y1=1,
+                       yref="paper",
+                       line=dict(color="orange", dash="dash"))
+        fig1.add_annotation(x=d, y=1, yref="paper", text=fname,
+                            showarrow=False, yshift=10,
+                            font=dict(color="orange"))
 st.plotly_chart(fig1, use_container_width=True)
-
+st.caption("Insight: Revenue ke sabse bade peak November 2010 aur November 2011 me aate hain, jab festive aur Christmas ki khareedari ka season hota hai. Iske baad revenue gir jaata hai. Aakhri mahina (Dec 2011) adhoora hai kyunki data 9 December tak hi hai.")
 # ---- Top products and countries ----
 st.subheader("Top Products and Countries")
 p_col, c_col = st.columns(2)
 
-top_p = sales.groupby("Description")["Revenue"].sum().nlargest(10)
+skip_words = ["POSTAGE", "MANUAL", "BANK CHARGES", "AMAZON FEE",
+              "ADJUST", "DISCOUNT", "CARRIAGE"]
+desc = sales["Description"].fillna("").str.upper()
+real = sales[~desc.str.contains("|".join(skip_words))]
+top_p = real.groupby("Description")["Revenue"].sum().nlargest(10)
 top_p = top_p.reset_index()
 fig_p = px.bar(top_p, x="Revenue", y="Description", orientation="h",
                title="Top 10 products by revenue")
 fig_p.update_layout(yaxis={"categoryorder": "total ascending"})
 p_col.plotly_chart(fig_p, use_container_width=True)
+p_col.caption("Insight: Sabse zyada revenue REGENCY CAKESTAND 3 TIER, WHITE HANGING HEART T-LIGHT HOLDER aur PARTY BUNTING jaise home decor aur gifting products se aata hai. Festive season se pehle inka stock bharke rakho aur inhe hamper aur offer me promote karo.")
 
 top_c = sales.groupby("Country")["Revenue"].sum().nlargest(10)
 top_c = top_c.reset_index()
 fig_c = px.bar(top_c, x="Country", y="Revenue",
                title="Top 10 countries by revenue")
 c_col.plotly_chart(fig_c, use_container_width=True)
+c_col.caption("Insight: Revenue ka bada hissa United Kingdom se aata hai. Uske baad EIRE, Netherlands, Germany aur France hain, par ye UK ke saamne bahut chhote hain. Matlab dukaan apne ek hi bazaar pe bahut nirbhar hai, aur doosre desh me badhne ki gunjaish hai.")
 
 # ---- Customer segments ----
 st.subheader("Customer Segments")
@@ -106,7 +127,7 @@ left.plotly_chart(fig2, use_container_width=True)
 seg_rev = rfm.groupby("Segment")["Monetary"].sum().reset_index()
 fig3 = px.pie(seg_rev, names="Segment", values="Monetary")
 right.plotly_chart(fig3, use_container_width=True)
-
+st.caption("Insight: Sirf lagbhag 20% customers (Champions) dukaan ke lagbhag 74% revenue ke zimmedar hain. Inhe festive gift hamper aur loyalty points se sambhal ke rakhna sabse zaroori hai. At Risk aur Lost customers ke liye WhatsApp ya SMS pe sasta win-back offer bhejo.")
 # ---- Actions table ----
 st.subheader("Recommended action for each segment")
 actions = rfm[["Segment", "Action"]].drop_duplicates()
@@ -126,6 +147,7 @@ heat = heat.reindex([d for d in order if d in heat.index])
 fig_h = px.imshow(heat, aspect="auto", color_continuous_scale="Blues",
                   labels=dict(x="Hour of day", y="Day", color="Orders"))
 st.plotly_chart(fig_h, use_container_width=True)
+st.caption("Insight: Orders Tuesday se Thursday ko dopahar 12 se 1 baje ke aas-paas sabse zyada aate hain. Saturday ko dukaan lagbhag band rehti hai, aur Sunday ko sirf din ke kuch ghanton me orders aate hain.")
 
 # ---- Returns analysis ----
 st.subheader("Returns")
@@ -149,6 +171,7 @@ fig_r = px.bar(top_r, x="Revenue", y="Description", orientation="h",
                title="Top 10 returned products (by value)")
 fig_r.update_layout(yaxis={"categoryorder": "total ascending"})
 st.plotly_chart(fig_r, use_container_width=True)
+st.caption("Insight: Poore data me kul sales ka lagbhag 7% maal wapas aata hai. Sabse zyada return hone wale products ki list upar hai, inki quality ya description check karne se returns kam ho sakte hain.")
 
 # ---- Churn risk ----
 st.subheader("Churn Risk")
@@ -171,6 +194,7 @@ seg_risk = cr.groupby("Segment")["ChurnRisk"].mean().reset_index()
 fig_sr = px.bar(seg_risk, x="Segment", y="ChurnRisk", color="Segment",
                 title="Average churn risk by segment")
 b_col.plotly_chart(fig_sr, use_container_width=True)
+st.caption("Insight: Churn ka sabse bada signal Recency hai, yaani customer kitne din se nahi aaya. Jo customer kuch hafte se gayab ho, usse festive offer ya WhatsApp reminder bhejna sabse kaam ka hai. Model ki accuracy lagbhag 72% aur AUC 0.78 hai.")
 
 st.markdown("**Valuable customers at risk (pehle inhe call/email karo)**")
 at_risk = cr[cr["ChurnRisk"] >= 0.5].nlargest(15, "Monetary")

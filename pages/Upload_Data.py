@@ -13,10 +13,10 @@ st.caption("File me ye columns chahiye: Invoice, StockCode, Description, "
            "Quantity, InvoiceDate, Price, Customer ID, Country")
 
 ACTIONS = {
-    "Champions": "Reward them: loyalty perks, early access",
-    "Promising": "Nurture them: offers for a 2nd and 3rd purchase",
-    "At Risk": "Win them back: personalised discount or reminder",
-    "Lost": "Low-cost reactivation email only",
+    "Champions": "Reward them: festive gift hampers, loyalty points, early access to Diwali sale",
+    "Promising": "Nurture them: WhatsApp offers to bring them back for a 2nd and 3rd purchase",
+    "At Risk": "Win them back: personalised festive discount coupon on WhatsApp or SMS",
+    "Lost": "Low-cost reactivation only: a cheap SMS or WhatsApp broadcast with a festive offer",
 }
 NEED = ["Invoice", "StockCode", "Description", "Quantity",
         "InvoiceDate", "Price", "CustomerID", "Country"]
@@ -103,7 +103,7 @@ k1, k2, k3, k4 = st.columns(4)
 k1.metric("Rows (raw)", f"{len(raw):,}")
 k2.metric("Rows (clean)", f"{len(df):,}")
 k3.metric("Customers", f"{len(rfm):,}")
-k4.metric("Revenue", f"£{sales['Revenue'].sum():,.0f}")
+k4.metric("Revenue", f"₹{sales['Revenue'].sum():,.0f}")
 
 st.subheader("Monthly Revenue")
 m = sales.set_index("InvoiceDate")["Revenue"].resample("MS").sum()
