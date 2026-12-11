@@ -14,7 +14,11 @@ import theme
 theme.apply()
 st.title("Online Retail Intelligence")
 
-
+st.sidebar.page_link("pages/1_Gallery (8).py", label="Gallery")
+st.sidebar.page_link("app.py", label="Dashboard")
+st.sidebar.page_link("pages/Upload_Data.py", label="Upload Data")
+st.sidebar.page_link("pages/3_Recommendations (6).py", label="Recommendations")
+st.sidebar.divider()
 st.sidebar.header("Currency")
 rate = st.sidebar.number_input(
     "GBP to INR rate (Google pe check karo)",

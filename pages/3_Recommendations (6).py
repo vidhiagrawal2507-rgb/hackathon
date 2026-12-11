@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+GBP_TO_INR = 120
 
 st.set_page_config(page_title="Recommendations", layout="wide")
 st.title("Recommendations")
@@ -43,6 +44,7 @@ def season_of(month):
 def load_sales():
     df = pd.read_parquet("clean.parquet")
     sales = df[(~df["IsReturn"]) & (df["Quantity"] > 0) & (df["Revenue"] > 0)].copy()
+    sales["Revenue"] = sales["Revenue"] * GBP_TO_INR
     sales["Description"] = sales["Description"].astype(str).str.strip()
     sales = sales[~sales["Description"].str.lower().isin(NOT_PRODUCTS)]
     sales["M"] = sales["InvoiceDate"].dt.to_period("M")
@@ -101,11 +103,12 @@ def partners(season, hero):
     )
     slow = slow.copy()
     slow["together"] = together.reindex(slow.index).fillna(0).astype(int)
-    return slow.sort_values(["together", "units_season"], ascending=[False, True]).head(10)
+    return slow.sort_values(["toget"
+    "her", "units_season"], ascending=[False, True]).head(10)
 
 
 def gbp(x):
-    return f"£{x:,.2f}"
+    return f"₹{x:,.2f}"
 
 
 
@@ -290,7 +293,7 @@ def coupons_dialog():
     st.markdown("**Try a coupon**")
     c1, c2 = st.columns(2)
     code = c1.text_input("Coupon code", key="coupon_code")
-    total = c2.number_input("Basket total (£)", min_value=0.0, value=650.0, step=10.0, key="coupon_total")
+    total = c2.number_input("Basket total (₹)", min_value=0.0, value=650.0, step=10.0, key="coupon_total")
     f1, f2 = st.columns(2)
     first_order = f1.checkbox("First order", key="coupon_first")
     has_combo = f2.checkbox("A combo is in the basket", key="coupon_combo")
@@ -418,15 +421,15 @@ with left:
         hide_index=True,
         column_config={
             "units_season": st.column_config.NumberColumn("Units sold", format="%d"),
-            "revenue_season": st.column_config.NumberColumn("Revenue", format="£%d"),
+            "revenue_season": st.column_config.NumberColumn("Revenue", format="₹%d"),
             "lift": st.column_config.NumberColumn("Pace vs usual", format="%.1fx",
                                                   help="Monthly units in this season divided by monthly units in the other seasons."),
-            "Unit price": st.column_config.NumberColumn("Unit price", format="£%.2f"),
+            "Unit price": st.column_config.NumberColumn("Unit price", format="₹%.2f"),
         },
     )
 with right:
     fig = px.bar(table.iloc[::-1], x="revenue_season", y="Product", orientation="h",
-                 labels={"revenue_season": "Revenue in season (£)", "Product": ""})
+                 labels={"revenue_season": "Revenue in season (₹)", "Product": ""})
     fig.update_layout(height=300, margin=dict(l=0, r=0, t=10, b=0))
     st.plotly_chart(fig)
 
@@ -512,14 +515,14 @@ st.header("When to run the offers")
 mrev = sales_s.groupby("M")["Revenue"].sum()
 by_month = mrev.groupby(mrev.index.month).mean().reindex(list(SEASONS[season])).dropna()
 month_df = pd.DataFrame({"Month": [calendar.month_name[m] for m in by_month.index],
-                         "Average revenue (£)": by_month.round(0).values})
+                         "Average revenue (₹)": by_month.round(0).values})
 c_chart, c_text = st.columns([3, 2])
 with c_chart:
-    fig_m = px.bar(month_df, x="Month", y="Average revenue (£)")
+    fig_m = px.bar(month_df, x="Month", y="Average revenue (₹)")
     fig_m.update_layout(height=260, margin=dict(l=0, r=0, t=10, b=0))
     st.plotly_chart(fig_m)
 with c_text:
-    best, worst = month_df.loc[month_df["Average revenue (£)"].idxmax()], month_df.loc[month_df["Average revenue (£)"].idxmin()]
+    best, worst = month_df.loc[month_df["Average revenue (₹)"].idxmax()], month_df.loc[month_df["Average revenue (₹)"].idxmin()]
     st.write(f"**{best['Month']}** is the busiest month of {season.lower()}. Start the ads and combos a little "
              "before it, so customers see them when demand is rising.")
     st.write(f"**{worst['Month']}** is the quietest. A coupon or clearance sale fits here to keep orders coming.")
@@ -542,8 +545,8 @@ with col_clear:
     st.dataframe(
         clear, hide_index=True,
         column_config={
-            "Usual price": st.column_config.NumberColumn(format="£%.2f"),
-            "Clearance price": st.column_config.NumberColumn(format="£%.2f"),
+            "Usual price": st.column_config.NumberColumn(format="₹%.2f"),
+            "Clearance price": st.column_config.NumberColumn(format="₹%.2f"),
             "Discount %": st.column_config.NumberColumn(format="%d%%"),
         },
     )
@@ -564,7 +567,7 @@ with col_next:
         nxt, hide_index=True,
         column_config={
             "Pace vs usual": st.column_config.NumberColumn(format="%.1fx"),
-            "Unit price": st.column_config.NumberColumn(format="£%.2f"),
+            "Unit price": st.column_config.NumberColumn(format="₹%.2f"),
         },
     )
 st.caption("The data has no stock levels or supplier lead times, so check what you already have before ordering "
@@ -573,15 +576,15 @@ st.caption("The data has no stock levels or supplier lead times, so check what y
 # ---- action plan download
 plan = pd.concat([
     pd.DataFrame({"Section": "Trending: feature in ads", "Product": table["Product"],
-                  "Price (£)": table["Unit price"], "Note": "Pace vs usual " + table["lift"].round(1).astype(str) + "x"}),
+                  "Price (₹)": table["Unit price"], "Note": "Pace vs usual " + table["lift"].round(1).astype(str) + "x"}),
     pd.DataFrame({"Section": "Combo", "Product": [f"{a} + {b}" for a, b in [(hero, partner)] + extra_combos],
-                  "Price (£)": [combo] + [round((float(price[a]) + float(price[b])) * (1 - COMBO_DISCOUNTS[i] / 100), 2)
+                  "Price (₹)": [combo] + [round((float(price[a]) + float(price[b])) * (1 - COMBO_DISCOUNTS[i] / 100), 2)
                                           for i, (a, b) in enumerate(extra_combos)],
                   "Note": [f"{int(DISCOUNT * 100)}% off"] + [f"{COMBO_DISCOUNTS[i]}% off" for i in range(len(extra_combos))]}),
-    pd.DataFrame({"Section": "Clearance", "Product": clear["Product"], "Price (£)": clear["Clearance price"],
+    pd.DataFrame({"Section": "Clearance", "Product": clear["Product"], "Price (₹)": clear["Clearance price"],
                   "Note": clear["Discount %"].astype(str) + "% off"}),
     pd.DataFrame({"Section": f"Stock before {next_season.lower()}", "Product": nxt["Product"],
-                  "Price (£)": nxt["Unit price"], "Note": nxt["Expected units / month"].astype(str) + " units / month expected"}),
+                  "Price (₹)": nxt["Unit price"], "Note": nxt["Expected units / month"].astype(str) + " units / month expected"}),
 ], ignore_index=True)
 st.download_button(f"⬇️ Download the {season.lower()} action plan (CSV)", plan.to_csv(index=False).encode("utf-8"),
                    file_name=f"action_plan_{season.lower()}.csv", mime="text/csv")
