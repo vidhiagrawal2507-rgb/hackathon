@@ -1,0 +1,9 @@
+online_retail_II.xlsx
+sample_upload.csv
+clean.parquet
+rfm.parquet
+churn.parquet
+__pycache__/
+basic.py
+input.txt
+output.txt

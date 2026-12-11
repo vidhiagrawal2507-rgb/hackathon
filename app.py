@@ -1,20 +1,35 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+def inr(x):
+    x = float(x)
+    if abs(x) >= 1e7:
+        return f"₹{x / 1e7:,.2f} Cr"
+    if abs(x) >= 1e5:
+        return f"₹{x / 1e5:,.2f} L"
+    return f"₹{x:,.0f}"
 
 st.set_page_config(page_title="Retail Intelligence", layout="wide")
 st.title("Online Retail Intelligence")
 
 
+st.sidebar.header("Currency")
+rate = st.sidebar.number_input(
+    "GBP to INR rate (Google pe check karo)",
+    value=120.0, min_value=1.0, step=0.5,
+)
+
+
 @st.cache_data
-def load_data():
+def load_data(rate):
     df = pd.read_parquet("clean.parquet")
     rfm = pd.read_parquet("rfm.parquet")
+    df["Revenue"] = df["Revenue"] * rate
+    rfm["Monetary"] = rfm["Monetary"] * rate
     return df, rfm
 
 
-df, rfm = load_data()
-
+df, rfm = load_data(rate)
 # sirf asli bikri (returns hata ke)
 sales_all = df[(~df["IsReturn"]) & (df["Quantity"] > 0)]
 
@@ -50,7 +65,7 @@ if sales.empty:
 
 # ---- KPI cards ----
 c1, c2, c3 = st.columns(3)
-c1.metric("Total Revenue", f"£{sales['Revenue'].sum():,.0f}")
+c1.metric("Total Revenue", inr(sales["Revenue"].sum()))
 c2.metric("Customers", f"{sales['CustomerID'].nunique():,}")
 c3.metric("Orders", f"{sales['Invoice'].nunique():,}")
 
@@ -125,7 +140,7 @@ sales_value = sales["Revenue"].sum()
 rate = ret_value / sales_value if sales_value else 0
 
 r1, r2 = st.columns(2)
-r1.metric("Value of returns", f"£{ret_value:,.0f}")
+r1.metric("Value of returns", inr(ret_value))
 r2.metric("Returns as % of sales", f"{rate:.1%}")
 
 top_r = rets.groupby("Description")["Revenue"].sum().nsmallest(10)
@@ -145,7 +160,7 @@ high = cr[cr["ChurnRisk"] >= 0.7]
 k1, k2, k3 = st.columns(3)
 k1.metric("High-risk customers (70%+)", f"{len(high):,}")
 k2.metric("Average churn risk", f"{cr['ChurnRisk'].mean():.0%}")
-k3.metric("Spend of high-risk customers", f"£{high['Monetary'].sum():,.0f}")
+k3.metric("Spend of high-risk customers", inr(high["Monetary"].sum()))
 
 a_col, b_col = st.columns(2)
 fig_hist = px.histogram(cr, x="ChurnRisk", nbins=20,
