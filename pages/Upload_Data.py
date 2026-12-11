@@ -9,8 +9,7 @@ st.set_page_config(page_title="Upload Data", layout="wide")
 import theme
 theme.apply()
 st.title("Upload New Data")
-st.write("Nayi sales file upload karo. Cleaning, RFM aur segments "
-         "apne aap ban jayenge.")
+st.write("Upload New files ")
 st.caption("File me ye columns chahiye: Invoice, StockCode, Description, "
            "Quantity, InvoiceDate, Price, Customer ID, Country")
 
@@ -74,9 +73,9 @@ def process(raw):
     return df, rfm
 
 
-file = st.file_uploader("CSV ya Excel file chuno", type=["csv", "xlsx"])
+file = st.file_uploader("Select CSV or Excel file", type=["csv", "xlsx"])
 if file is None:
-    st.info("Abhi koi file upload nahi hui.")
+   
     st.stop()
 
 if file.name.lower().endswith(".csv"):

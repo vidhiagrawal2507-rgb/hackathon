@@ -9,6 +9,8 @@ pg = st.navigation(
                 url_path="upload"),
         st.Page("pages/3_Recommendations (6).py", title="Recommendations",
                 url_path="recommendations"),
+        st.Page("pages/Customer_Lookup.py", title="Customer Lookup",
+                url_path="lookup"),
     ],
     position="hidden",
 )

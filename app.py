@@ -18,6 +18,7 @@ st.sidebar.page_link("pages/1_Gallery (8).py", label="Gallery")
 st.sidebar.page_link("app.py", label="Dashboard")
 st.sidebar.page_link("pages/Upload_Data.py", label="Upload Data")
 st.sidebar.page_link("pages/3_Recommendations (6).py", label="Recommendations")
+st.sidebar.page_link("pages/Customer_Lookup.py", label="Customer Lookup")
 st.sidebar.divider()
 st.sidebar.header("Currency")
 rate = st.sidebar.number_input(
@@ -81,22 +82,25 @@ monthly = sales.set_index("InvoiceDate")["Revenue"].resample("MS").sum()
 monthly = monthly.reset_index()
 fig1 = px.line(monthly, x="InvoiceDate", y="Revenue", markers=True)
 festivals = [
-    ("Holi", "2010-03-01"),
-    ("Diwali", "2010-11-05"),
-    ("Holi", "2011-03-20"),
-    ("Diwali", "2011-10-26"),
+    ("Christmas", "2009-12-25", "#c0392b"),
+    ("Hallowen", "2010-10-31", "orange"),
+    
+    ("Christmas", "2010-12-25", "#c0392b"),
+    ("Hallowen", "2011-10-31", "orange"),
+   
+    ("Christmas", "2011-12-25", "#c0392b"),
 ]
-for fname, fday in festivals:
+for fname, fday, fcol in festivals:
     d = pd.Timestamp(fday)
     if pd.Timestamp(start) <= d <= pd.Timestamp(end):
         fig1.add_shape(type="line", x0=d, x1=d, y0=0, y1=1,
                        yref="paper",
-                       line=dict(color="orange", dash="dash"))
+                       line=dict(color=fcol, dash="dash"))
         fig1.add_annotation(x=d, y=1, yref="paper", text=fname,
                             showarrow=False, yshift=10,
-                            font=dict(color="orange"))
+                            font=dict(color=fcol))
 st.plotly_chart(fig1, use_container_width=True)
-st.caption("Insight: Revenue ke sabse bade peak November 2010 aur November 2011 me aate hain, jab festive aur Christmas ki khareedari ka season hota hai. Iske baad revenue gir jaata hai. Aakhri mahina (Dec 2011) adhoora hai kyunki data 9 December tak hi hai.")
+st.caption("Insight: The highest revenue peaks occur in November 2010 and November 2011, coinciding with the festive and Christmas shopping season. Revenue declines after these peaks. The final month (December 2011) is incomplete, as the data is available only up to December 9.")
 # ---- Top products and countries ----
 st.subheader("Top Products and Countries")
 p_col, c_col = st.columns(2)
@@ -111,18 +115,17 @@ fig_p = px.bar(top_p, x="Revenue", y="Description", orientation="h",
                title="Top 10 products by revenue")
 fig_p.update_layout(yaxis={"categoryorder": "total ascending"})
 p_col.plotly_chart(fig_p, use_container_width=True)
-p_col.caption("Insight: Sabse zyada revenue REGENCY CAKESTAND 3 TIER, WHITE HANGING HEART T-LIGHT HOLDER aur PARTY BUNTING jaise home decor aur gifting products se aata hai. Festive season se pehle inka stock bharke rakho aur inhe hamper aur offer me promote karo.")
+p_col.caption("Insight:The highest revenue comes from home décor and gifting products such as **REGENCY CAKESTAND 3 TIER, WHITE HANGING HEART T-LIGHT HOLDER, and PARTY BUNTING**. Stock up on these products before the festive season and promote them through gift hampers and special offers.")
 
 top_c = sales.groupby("Country")["Revenue"].sum().nlargest(10)
 top_c = top_c.reset_index()
 fig_c = px.bar(top_c, x="Country", y="Revenue",
                title="Top 10 countries by revenue")
 c_col.plotly_chart(fig_c, use_container_width=True)
-c_col.caption("Insight: Revenue ka bada hissa United Kingdom se aata hai. Uske baad EIRE, Netherlands, Germany aur France hain, par ye UK ke saamne bahut chhote hain. Matlab dukaan apne ek hi bazaar pe bahut nirbhar hai, aur doosre desh me badhne ki gunjaish hai.")
-
+c_col.caption("Insight:The majority of revenue comes from the United Kingdom, followed by EIRE, the Netherlands, Germany, and France. However, their contributions are significantly smaller compared to the UK. This indicates that the business is heavily dependent on a single market, with considerable opportunities for expansion into other countries.")
 # ---- Customer segments ----
 st.subheader("Customer Segments")
-st.caption("Segments poore data pe bane hain, sidebar filters inpe asar nahi karte.")
+st.caption("The segments are created using the entire dataset, so the sidebar filters do not affect them.")
 left, right = st.columns(2)
 
 seg_count = rfm["Segment"].value_counts().reset_index()
@@ -133,7 +136,7 @@ left.plotly_chart(fig2, use_container_width=True)
 seg_rev = rfm.groupby("Segment")["Monetary"].sum().reset_index()
 fig3 = px.pie(seg_rev, names="Segment", values="Monetary")
 right.plotly_chart(fig3, use_container_width=True)
-st.caption("Insight: Sirf lagbhag 20% customers (Champions) dukaan ke lagbhag 74% revenue ke zimmedar hain. Inhe festive gift hamper aur loyalty points se sambhal ke rakhna sabse zaroori hai. At Risk aur Lost customers ke liye WhatsApp ya SMS pe sasta win-back offer bhejo.")
+st.caption("Insight: Only around 20% of customers (Champions) are responsible for approximately 74% of the store's total revenue. Retaining these customers through festive gift hampers and loyalty points is essential. For At Risk and Lost customers, send low-cost win-back offers through WhatsApp or SMS to encourage repeat purchases.")
 # ---- Actions table ----
 st.subheader("Recommended action for each segment")
 actions = rfm[["Segment", "Action"]].drop_duplicates()
@@ -153,8 +156,7 @@ heat = heat.reindex([d for d in order if d in heat.index])
 fig_h = px.imshow(heat, aspect="auto", color_continuous_scale="Greens",
                   labels=dict(x="Hour of day", y="Day", color="Orders"))
 st.plotly_chart(fig_h, use_container_width=True)
-st.caption("Insight: Orders Tuesday se Thursday ko dopahar 12 se 1 baje ke aas-paas sabse zyada aate hain. Saturday ko dukaan lagbhag band rehti hai, aur Sunday ko sirf din ke kuch ghanton me orders aate hain.")
-
+st.caption("Insight: Most orders are received between Tuesday and Thursday, particularly around 12 PM to 1 PM. The store is almost inactive on Saturdays, while orders are received only during a few hours on Sundays.")
 # ---- Returns analysis ----
 st.subheader("Returns")
 rets = df[df["IsReturn"]]
@@ -177,8 +179,7 @@ fig_r = px.bar(top_r, x="Revenue", y="Description", orientation="h",
                title="Top 10 returned products (by value)")
 fig_r.update_layout(yaxis={"categoryorder": "total ascending"})
 st.plotly_chart(fig_r, use_container_width=True)
-st.caption("Insight: Poore data me kul sales ka lagbhag 7% maal wapas aata hai. Sabse zyada return hone wale products ki list upar hai, inki quality ya description check karne se returns kam ho sakte hain.")
-
+st.caption("Insight:Approximately 7% of total sales across the dataset are returned. The list above highlights the products with the highest return rates. Reviewing their quality and product descriptions could help reduce returns.")
 # ---- Churn risk ----
 st.subheader("Churn Risk")
 st.caption("Model: Random Forest. Risk = agle 90 din me wapas na aane ki sambhavna.")
@@ -200,8 +201,7 @@ seg_risk = cr.groupby("Segment")["ChurnRisk"].mean().reset_index()
 fig_sr = px.bar(seg_risk, x="Segment", y="ChurnRisk", color="Segment",
                 title="Average churn risk by segment")
 b_col.plotly_chart(fig_sr, use_container_width=True)
-st.caption("Insight: Churn ka sabse bada signal Recency hai, yaani customer kitne din se nahi aaya. Jo customer kuch hafte se gayab ho, usse festive offer ya WhatsApp reminder bhejna sabse kaam ka hai. Model ki accuracy lagbhag 72% aur AUC 0.78 hai.")
-
+st.caption("Insight: Recency is the strongest indicator of customer churn, meaning the number of days since a customer's last purchase. Sending festive offers or WhatsApp reminders to customers who have been inactive for a few weeks can be an effective retention strategy. The model achieves approximately **72% accuracy and an AUC of 0.78**.")
 st.markdown("**Valuable customers at risk (pehle inhe call/email karo)**")
 at_risk = cr[cr["ChurnRisk"] >= 0.5].nlargest(15, "Monetary")
 show = at_risk[["CustomerID", "Segment", "Recency", "Frequency",
@@ -213,8 +213,7 @@ st.dataframe(show, use_container_width=True)
 
 # ---- Product recommender ----
 st.subheader("Customers Also Bought")
-st.caption("Item-based recommender: jin products ko same customers "
-           "kharidte hain, wo similar maane jaate hain.")
+st.caption("**Item-Based Recommender:** Products that are frequently purchased by the same customers are considered similar to each other.")
 
 
 @st.cache_data
